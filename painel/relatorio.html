@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de teste – OB-UDPST</title>
+<style>
+/* Relatório sempre no tema claro (feito para imprimir / salvar em PDF). */
+:root {
+  color-scheme: light;
+  --surface-0: #ffffff;
+  --surface-1: #ffffff;
+  --border: #d9d9d6;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #5f5f5f;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --good-text: #006c10;
+  --critical: #dc3c3d;
+  --accent: #257de0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f5f4; color: var(--text-primary); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.folha { max-width: 860px; margin: 24px auto; background: #fff; padding: 36px 44px; border: 1px solid var(--border); border-radius: 6px; }
+.barra { max-width: 860px; margin: 16px auto 0; display: flex; gap: 8px; justify-content: flex-end; }
+.barra button, .barra a { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text-primary); text-decoration: none; cursor: pointer; }
+.barra button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+header.topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--text-primary); padding-bottom: 10px; margin-bottom: 18px; }
+header.topo h1 { font-size: 20px; margin: 0; }
+header.topo .sub { color: var(--text-secondary); font-size: 12.5px; margin-top: 2px; }
+header.topo .emitido { text-align: right; font-size: 12px; color: var(--text-secondary); }
+section { margin-bottom: 22px; break-inside: avoid; }
+section.quebra-livre { break-inside: auto; }
+h2 { font-size: 14.5px; margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.nota { font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; font-size: 12px; color: var(--text-secondary); border-bottom: 1px solid var(--border); padding: 5px 8px; }
+td { border-bottom: 1px solid var(--grid); padding: 5px 8px; vertical-align: top; }
+td.num, th.num { text-align: right; }
+table.kv td:first-child { width: 34%; color: var(--text-secondary); }
+table.kv code { font-size: 12px; word-break: break-all; }
+table.compacta td, table.compacta th { padding: 3px 8px; font-size: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.kpi { padding: 10px 12px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid); }
+.kpi .k { font-size: 11.5px; color: var(--text-secondary); }
+.kpi .v { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.kpi .v span { font-size: 12px; font-weight: 400; color: var(--text-secondary); margin-left: 3px; }
+.kpi.destaque .v { font-size: 23px; }
+.grafico h3 { font-size: 13px; margin: 0 0 2px; }
+.grafico .legenda { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 4px; }
+.grafico .legenda i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 230px; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px; display: none; white-space: nowrap; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.meta { font-size: 12px; color: var(--text-secondary); }
+.status-ok { color: var(--good-text); font-weight: 600; }
+.status-err { color: var(--critical); font-weight: 600; }
+.aviso { border-left: 3px solid var(--critical); padding: 4px 10px; font: 12px ui-monospace, monospace; margin: 0 0 4px; }
+.sw-tabela { max-width: 100%; }
+ul.notas { margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-secondary); }
+ul.notas li { margin-bottom: 3px; }
+footer { border-top: 1px solid var(--border); padding-top: 8px; font-size: 11px; color: var(--text-secondary); display: flex; justify-content: space-between; }
+.erro { color: var(--critical); padding: 40px; text-align: center; }
+
+@page { size: A4; margin: 14mm 12mm; }
+@media print {
+  body { background: #fff; }
+  .barra { display: none; }
+  .folha { margin: 0; padding: 0; border: 0; max-width: none; }
+  .tip { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="barra">
+  <a href="/">← Voltar ao painel</a>
+  <button class="primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+</div>
+<div class="folha" id="folha"><p class="meta">Carregando…</p></div>
+
+<script src="/comum.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get("id");
+const folha = document.getElementById("folha");
+
+function kv(linhas) {
+  return el("table", { class: "kv" }, el("tbody", {}, ...linhas.filter(Boolean).map(([k, v]) =>
+    el("tr", {}, el("td", {}, k), el("td", {}, v)))));
+}
+function kpi(k, v, un, destaque = false) {
+  return el("div", { class: "kpi" + (destaque ? " destaque" : "") }, el("div", { class: "k" }, k),
+    el("div", { class: "v" }, v, un ? el("span", {}, un) : null));
+}
+
+/* Medições por segundo. Testes longos são agrupados em ~60 linhas para caber no relatório. */
+function tabelaMedicoes(iv) {
+  const max = 60, g = Math.max(1, Math.ceil(iv.length / max));
+  const grupos = [];
+  for (let i = 0; i < iv.length; i += g) grupos.push(iv.slice(i, i + g));
+  const agrupado = g > 1;
+  const linhas = grupos.map(b => {
+    const ini = b[0].seg - 1, fim = b[b.length - 1].seg;
+    return el("tr", {},
+      el("td", {}, agrupado ? `${fmt(ini)}–${fmt(fim)} s` : `${fmt(fim)} s`),
+      el("td", { class: "num" }, fmt(b.reduce((a, x) => a + x.mbps, 0) / b.length, 1)),
+      el("td", { class: "num" }, fmt(Math.min(...b.map(x => x.entregue)), 2) + "%"),
+      el("td", { class: "num" }, fmt(b.reduce((a, x) => a + x.perda, 0))),
+      el("td", { class: "num" }, fmt(Math.max(...b.map(x => x.rtt_max)))),
+      el("td", { class: "num" }, fmt(Math.max(...b.map(x => x.owd_max)))));
+  });
+  return [
+    el("table", { class: "compacta" },
+      el("thead", {}, el("tr", {}, el("th", {}, agrupado ? "Período" : "Tempo"),
+        el("th", { class: "num" }, agrupado ? "Mbps (média)" : "Mbps"),
+        el("th", { class: "num" }, agrupado ? "Entregue (mín.)" : "Entregue"),
+        el("th", { class: "num" }, "Perdidos"), el("th", { class: "num" }, "RTTVar máx. (ms)"), el("th", { class: "num" }, "OWDVar máx. (ms)"))),
+      el("tbody", {}, ...linhas)),
+    agrupado ? el("p", { class: "nota" }, `Teste com ${iv.length} intervalos de 1 s: valores agrupados de ${g} em ${g} segundos. Os dados completos estão no arquivo JSON do teste (${id}.json).`) : null,
+  ];
+}
+
+function montar(t) {
+  document.title = `Relatório ${nomeSentido(t.sentido)} ${t.servidor} – ${dataHora(t.inicio)}`;
+  const r = t.resumo || {}, iv = t.intervalos || [];
+  const fixa = t.taxa && t.taxa.modo === "fixa";
+  const ok = t.status === "concluido";
+  const rttMax = r.rtt_max ?? (iv.length ? Math.max(...iv.map(i => i.rtt_max)) : null);
+  const owdMax = r.owd_max ?? (iv.length ? Math.max(...iv.map(i => i.owd_max)) : null);
+  const perda = r.perda ?? iv.reduce((a, i) => a + i.perda, 0);
+  const versao = versaoUdpst(t);
+  folha.textContent = "";
+
+  folha.append(el("header", { class: "topo" },
+    el("div", {}, el("h1", {}, "Relatório de teste de capacidade IP"),
+      el("div", { class: "sub" }, "OB-UDPST · metodologia IETF RFC 9097 / BBF TR-471")),
+    el("div", { class: "emitido" }, `Emitido em ${new Date().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}`, el("br"), `Teste ${t.id}`)));
+
+  // 1. Identificação
+  folha.append(el("section", {}, el("h2", {}, "1. Identificação do teste"), kv([
+    ["Servidor", t.servidor],
+    ["Sentido", t.sentido === "upstream" ? "Upstream (cliente → servidor)" : "Downstream (servidor → cliente)"],
+    ["Início / fim", `${dataHora(t.inicio)}  →  ${dataHora(t.fim)}`],
+    ["Duração configurada", `${t.duracao} s`],
+    ["Modo de taxa", modoTaxa(t).replace(/^./, c => c.toUpperCase())],
+    t.banda_max != null ? ["Banda máxima (-B)", `${fmt(t.banda_max)} Mbps`] : null,
+    ["Datagramas jumbo", t.sem_jumbo ? "Desativados (-j)" : "Permitidos acima de 1 Gbps"],
+    versao ? ["Versão do udpst", versao] : null,
+    ["Comando", el("code", {}, t.comando || "–")],
+    ["Status", el("span", { class: ok ? "status-ok" : "status-err" }, ok ? "Concluído" : (t.status === "rodando" ? "Em andamento" : "Erro"))],
+  ])));
+
+  // 2. Cenário de simulação
+  folha.append(el("section", {}, el("h2", {}, "2. Cenário de simulação"),
+    tabelaSwitches(t.switches),
+    el("p", { class: "nota" }, "Switches e valores de interferência informados manualmente para fins de simulação/registro. " +
+      "Não foram aplicados na rede pelo painel; as medições abaixo refletem a rede real no momento do teste.")));
+
+  // 3. Resultados
+  folha.append(el("section", {}, el("h2", {}, "3. Resultados"),
+    el("div", { class: "kpis" },
+      kpi(fixa ? "Taxa máxima recebida (IP)" : "Capacidade máxima (IP)", fmt(r.mbps_max, 1), "Mbps", true),
+      kpi("Capacidade máx. L1/Ethernet", fmt(r.mbps_l1, 1), "Mbps", true),
+      kpi("Média do teste", fmt(r.mbps_media, 1), "Mbps", true),
+      kpi("Pacotes entregues", fmt(r.entregue, 2), "%", true),
+      kpi("Pacotes perdidos", fmt(perda)),
+      kpi("Fora de ordem / duplicados", `${fmt(r.fora_ordem ?? 0)} / ${fmt(r.dup ?? 0)}`),
+      kpi("RTT mínimo", fmt(r.rtt_min), "ms"),
+      kpi("Atraso de ida mínimo*", fmt(r.owd_min), "ms"),
+      kpi("Variação RTT máx.", fmt(rttMax), "ms"),
+      kpi("Variação de ida máx.", fmt(owdMax), "ms"),
+      kpi("Capacidade máx. L2/Ethernet", fmt(r.mbps_l2, 1), "Mbps"),
+      kpi("Conexões ativas", fmt(r.conexoes)))));
+
+  if ((t.avisos || []).length)
+    folha.append(el("section", {}, el("h2", {}, "Avisos do udpst"), ...t.avisos.map(a => el("p", { class: "aviso" }, a))));
+
+  // 4. Gráficos
+  const c1 = el("div", { class: "chart" }), c2 = el("div", { class: "chart" });
+  const s1 = getComputedStyle(document.documentElement).getPropertyValue("--series-1").trim();
+  const s2 = getComputedStyle(document.documentElement).getPropertyValue("--series-2").trim();
+  folha.append(el("section", {}, el("h2", {}, "4. Gráficos"),
+    el("div", { class: "grafico" }, el("h3", {}, "Taxa recebida por segundo (Mbps, camada IP)"),
+      fixa ? el("div", { class: "meta" }, "Linha tracejada: taxa fixa pedida.") : null, iv.length ? c1 : el("p", { class: "meta" }, "Sem dados."))));
+  folha.append(el("section", {},
+    el("div", { class: "grafico" }, el("h3", {}, "Variação de atraso máxima por segundo (ms acima do mínimo)"),
+      el("div", { class: "legenda" }, el("span", {}, el("i", { style: `background:${s1}` }), "RTT"), el("span", {}, el("i", { style: `background:${s2}` }), "Ida (OWD)")),
+      iv.length ? c2 : el("p", { class: "meta" }, "Sem dados."))));
+
+  // 5. Medições
+  if (iv.length) folha.append(el("section", { class: "quebra-livre" }, el("h2", {}, "5. Medições por segundo"), ...tabelaMedicoes(iv)));
+
+  // Notas
+  folha.append(el("section", {}, el("h2", {}, "Notas para interpretação"), el("ul", { class: "notas" },
+    fixa
+      ? el("li", {}, "Teste de taxa fixa: o tráfego foi enviado numa taxa constante. Numa rede saudável, abaixo do limite do enlace, a perda esperada é zero.")
+      : el("li", {}, "Teste de busca (padrão): a taxa sobe até encontrar o limite do enlace e oscila em torno dele. Uma perda pequena (tipicamente < 1%) no trecho saturado é esperada e faz parte do método."),
+    el("li", {}, "Capacidade IP (L3) desconsidera os cabeçalhos Ethernet; L1/Ethernet inclui preâmbulo, cabeçalho e FCS e é a comparável à velocidade nominal do link."),
+    el("li", {}, "Variação de atraso (RTTVar/OWDVar) é medida acima do mínimo observado; picos indicam formação de fila."),
+    el("li", {}, "* O atraso de ida absoluto só é exato com os relógios do cliente e do servidor sincronizados; a variação não depende disso."))));
+
+  folha.append(el("footer", {}, el("span", {}, "Gerado pelo Painel OB-UDPST"), el("span", {}, `${t.servidor} · ${dataHora(t.inicio)}`)));
+
+  if (iv.length) {
+    const xs = iv.map(i => i.seg);
+    const desenhar = () => {
+      desenharLinhas(c1, { xs, xMax: t.duracao, unidade: "Mbps", casas: 1, series: [{ nome: "Mbps", color: s1, values: iv.map(i => i.mbps) }],
+        referencia: fixa ? { valor: t.taxa.mbps_efetivo, rotulo: `taxa pedida: ${fmt(t.taxa.mbps_efetivo, t.taxa.mbps_efetivo < 1 ? 2 : 0)} Mbps` } : null });
+      desenharLinhas(c2, { xs, xMax: t.duracao, unidade: "ms", series: [
+        { nome: "RTT", color: s1, values: iv.map(i => i.rtt_max) },
+        { nome: "Ida (OWD)", color: s2, values: iv.map(i => i.owd_max) }] });
+    };
+    requestAnimationFrame(desenhar);
+    window.addEventListener("resize", desenhar);
+  }
+}
+
+if (!id) folha.replaceChildren(el("p", { class: "erro" }, "Nenhum teste informado (use relatorio.html?id=<id do teste>)."));
+else api(`/api/testes/${encodeURIComponent(id)}`).then(montar).catch(e =>
+  folha.replaceChildren(el("p", { class: "erro" }, `Não foi possível carregar o teste ${id}: ${e.message}`)));
+</script>
+</body>
+</html>

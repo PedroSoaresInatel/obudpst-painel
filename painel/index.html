@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel OB-UDPST</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f5f5f4;
+  --surface-1: #ffffff;
+  --border: #e3e3e1;
+  --grid: #ececea;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --good: #0aac23;
+  --good-text: #006c10;
+  --critical: #dc3c3d;
+  --accent: #257de0;
+  --accent-text: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --border: #2e2e2e;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --good-text: #0aac23;
+    --critical: #eb6263;
+    --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; }
+main { max-width: 1180px; margin: 0 auto; padding: 20px 20px 48px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h1 small { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 8px; }
+h2 { font-size: 15px; margin: 0 0 2px; font-weight: 600; }
+.sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.srv { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.on { background: var(--good); }
+.dot.off { background: var(--text-secondary); opacity: .5; }
+form.run { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+input, select { font: inherit; color: var(--text-primary); background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; }
+input[type=text] { width: 200px; }
+input[type=number] { width: 80px; }
+label.chk { display: flex; gap: 6px; align-items: center; font-size: 13px; padding-bottom: 7px; }
+details.opts { flex-basis: 100%; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 2px; }
+details.opts > summary { margin: 0; font-size: 13px; }
+details.opts .linha { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+details.opts input { width: 150px; }
+details.opts .dica { font-size: 12px; color: var(--text-secondary); margin: 8px 0 0; max-width: 900px; }
+.sw-linhas { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.sw-linhas:empty { display: none; }
+.sw-linha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sw-linha input.sw-nome { width: 180px; }
+.sw-linha input.sw-valor { width: 90px; text-align: right; }
+.sw-linha input.sw-unidade { width: 80px; }
+.sw-icone { color: var(--text-secondary); width: 14px; text-align: center; }
+.sw-rot { font-size: 12px; color: var(--text-secondary); }
+.sw-tabela { max-width: 480px; }
+.acoes { display: flex; gap: 8px; align-items: center; }
+a.botao { font-size: 12px; border-radius: 6px; padding: 3px 9px; border: 1px solid var(--border); color: var(--text-primary); text-decoration: none; background: var(--surface-1); }
+a.botao:hover { border-color: var(--accent); }
+button { font: inherit; border-radius: 6px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+button.small { padding: 3px 9px; font-size: 12px; }
+.msg { font-size: 13px; color: var(--critical); margin-top: 8px; min-height: 1em; }
+.progress { height: 4px; background: var(--grid); border-radius: 2px; overflow: hidden; margin-top: 12px; display: none; }
+.progress > div { height: 100%; width: 0; background: var(--accent); transition: width .4s linear; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 12px; color: var(--text-secondary); }
+.tile .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tile .v span { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 3px; }
+.tile .d { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+.titlebar { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); }
+.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; border-radius: 1px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: none; white-space: nowrap; z-index: 2; }
+.tip b { font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; align-items: center; gap: 6px; }
+.empty { color: var(--text-secondary); font-size: 13px; padding: 30px 0; text-align: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--grid); padding: 6px 8px; }
+td.num, th.num { text-align: right; }
+tr.sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+tbody.click tr { cursor: pointer; }
+tbody.click tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; }
+.badge.ok { color: var(--good-text); }
+.badge.err { color: var(--critical); }
+.badge.run { color: var(--accent); }
+.warn { border-left: 3px solid var(--critical); padding: 6px 10px; font-size: 13px; margin: 0 0 6px; font-family: ui-monospace, monospace; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
+pre { font: 12px/1.5 ui-monospace, "SF Mono", Menlo, monospace; background: var(--surface-0); border: 1px solid var(--border); border-radius: 6px; padding: 10px; overflow: auto; max-height: 320px; }
+.meta { font-size: 12.5px; color: var(--text-secondary); }
+.meta code { font-size: 12px; }
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <header>
+    <h1>Painel OB-UDPST <small>teste de capacidade IP (RFC 9097)</small></h1>
+    <div class="srv" id="srv"></div>
+  </header>
+
+  <section class="card">
+    <form class="run" id="form">
+      <label class="f">Servidor
+        <input type="text" id="servidor" list="srvs" value="192.168.140.58" required>
+        <datalist id="srvs">
+          <option value="192.168.140.58">
+          <option value="192.168.140.48">
+          <option value="127.0.0.1">
+        </datalist>
+      </label>
+      <label class="f">Sentido
+        <select id="sentido">
+          <option value="downstream">Downstream (servidor → cliente)</option>
+          <option value="upstream">Upstream (cliente → servidor)</option>
+        </select>
+      </label>
+      <label class="f">Duração (s)
+        <input type="number" id="duracao" min="5" max="3600" value="10">
+      </label>
+      <label class="chk"><input type="checkbox" id="semjumbo" checked> Sem jumbo (<code>-j</code>)</label>
+      <button class="primary" type="submit" id="btnRun">Rodar teste</button>
+      <details class="opts" id="opts">
+        <summary>Opções de taxa (opcional) <span id="optsResumo"></span></summary>
+        <div class="linha">
+          <label class="f"><span>Taxa fixa (Mbps) <code>-I</code></span>
+            <input type="number" id="taxaFixa" min="0" step="any" placeholder="automático">
+          </label>
+          <label class="f"><span>Taxa inicial da busca (Mbps) <code>-I @</code></span>
+            <input type="number" id="taxaInicial" min="0" step="any" placeholder="automático">
+          </label>
+          <label class="f"><span>Banda máxima (Mbps) <code>-B</code></span>
+            <input type="number" id="bandaMax" min="1" max="32767" step="1" placeholder="não enviar">
+          </label>
+          <button type="button" class="small" id="limparOpts">Limpar</button>
+        </div>
+        <p class="dica">
+          Deixe tudo em branco para a <b>busca automática</b> (padrão: começa em ~0,11 Mbps e sobe até o limite).
+          <b>Taxa fixa</b> envia o teste inteiro na mesma taxa — use abaixo do limite do link para medir perda/atraso sem
+          congestionar (0 = taxa mínima de ~0,11 Mbps). <b>Taxa inicial</b> faz a busca já começar nessa taxa.
+          Taxa fixa e taxa inicial são excludentes. Os valores são arredondados para a taxa mais próxima da tabela do
+          udpst (passo de 1 Mbps até 999, maior acima disso).
+          <b>Banda máxima</b> só informa ao servidor quanta banda o teste precisa (controle de admissão); ela
+          <b>não limita a taxa</b>, a menos que o servidor tenha sido compilado com <code>RATE_LIMITING</code>.
+        </p>
+      </details>
+      <details class="opts" id="cenario">
+        <summary>Cenário de simulação (opcional) <span id="cenarioResumo"></span></summary>
+        <div id="swForm"></div>
+        <p class="dica">
+          Adicione os switches do cenário simulado e o valor de interferência de cada um (com a unidade que quiser:
+          %, dB, dBm, ms, Mbps…). <b>Os valores são só registrados</b> no teste e no relatório; o painel <b>não aplica
+          interferência</b> na rede nem altera o comando do udpst. Também dá para adicionar/editar depois, no detalhe do teste.
+        </p>
+      </details>
+    </form>
+    <div class="progress" id="prog"><div></div></div>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <div id="detalhe"></div>
+
+  <section class="card">
+    <h2>Histórico</h2>
+    <p class="sub">Clique em um teste para ver os detalhes. Resultados ficam salvos em <code>painel/resultados/</code>.</p>
+    <table>
+      <thead><tr>
+        <th>Data</th><th>Servidor</th><th>Sentido</th><th>Modo</th><th>Switches</th>
+        <th class="num">Máx. (Mbps)</th><th class="num">Média (Mbps)</th>
+        <th class="num">Entregue</th><th class="num">Perda</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody class="click" id="hist"></tbody>
+    </table>
+  </section>
+</main>
+
+<script src="/comum.js"></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let selecionado = null;   // id do teste exibido
+let historico = [];
+let atual = null;         // teste em execução
+let estadoServ = [];
+
+/* ---------- detalhe de um teste ---------- */
+function tile(k, v, un, d) {
+  return el("div", { class: "tile" }, el("div", { class: "k" }, k),
+    el("div", { class: "v" }, v, un ? el("span", {}, un) : null), d ? el("div", { class: "d" }, d) : null);
+}
+function badge(status) {
+  if (status === "concluido") return el("span", { class: "badge ok" }, "✓ Concluído");
+  if (status === "rodando") return el("span", { class: "badge run" }, "● Rodando");
+  return el("span", { class: "badge err" }, "✕ Erro");
+}
+
+function renderDetalhe(t) {
+  const box = $("#detalhe");
+  box.textContent = "";
+  if (!t) {
+    box.append(el("section", { class: "card" }, el("div", { class: "empty" }, "Rode um teste ou selecione um do histórico.")));
+    return;
+  }
+  const iv = t.intervalos || [], r = t.resumo || {};
+  const mbps = iv.map(i => i.mbps);
+  const maxAoVivo = mbps.length ? Math.max(...mbps) : null;
+  const perdaTotal = r.perda ?? iv.reduce((a, i) => a + i.perda, 0);
+  const entregue = r.entregue ?? (iv.length ? iv[iv.length - 1].entregue : null);
+
+  box.append(el("section", { class: "card" },
+    el("div", { class: "titlebar" },
+      el("h2", {}, `${nomeSentido(t.sentido)} · ${t.servidor}`),
+      el("div", { class: "acoes" },
+        t.status !== "rodando" ? el("a", { class: "botao", href: `/relatorio.html?id=${encodeURIComponent(t.id)}`, target: "_blank", rel: "noopener" }, "Gerar relatório") : null,
+        badge(t.status))),
+    el("div", { class: "meta" },
+      `${dataHora(t.inicio)} · ${t.duracao} s · ${modoTaxa(t)}${t.banda_max != null ? ` · banda máx. ${fmt(t.banda_max)} Mbps` : ""} · `,
+      el("code", {}, t.comando || ""))));
+  const fixa = t.taxa && t.taxa.modo === "fixa";
+
+  box.append(el("div", { class: "tiles" },
+    tile(fixa ? "Taxa máxima recebida (IP)" : "Capacidade máxima (IP)", fmt(r.mbps_max ?? maxAoVivo, 1), "Mbps", r.mbps_l1 ? `L1/Ethernet: ${fmt(r.mbps_l1, 1)} Mbps` : (t.status === "rodando" ? "parcial" : null)),
+    tile("Média do teste", fmt(r.mbps_media, 1), "Mbps", fixa ? `pedido: ${fmt(t.taxa.mbps_efetivo, t.taxa.mbps_efetivo < 1 ? 2 : 0)} Mbps` : "inclui a rampa de subida"),
+    tile("Pacotes entregues", fmt(entregue, 2), "%"),
+    tile("Perdidos", fmt(perdaTotal), "pacotes", `fora de ordem: ${fmt(r.fora_ordem ?? 0)} · dup.: ${fmt(r.dup ?? 0)}`),
+    tile("RTT mínimo", fmt(r.rtt_min), "ms", r.owd_min != null ? `atraso de ida: ${fmt(r.owd_min)} ms*` : null),
+    tile("Variação de atraso máx.", fmt(r.rtt_max ?? (iv.length ? Math.max(...iv.map(i => i.rtt_max)) : null)), "ms", "RTTVar (acima do mínimo)")));
+
+  for (const a of t.avisos || []) box.append(el("p", { class: "warn" }, a));
+  box.append(cardCenario(t));
+
+  const xs = iv.map(i => i.seg);
+  const c1 = el("div", { class: "chart" }), c2 = el("div", { class: "chart" });
+  box.append(el("section", { class: "card" },
+    el("h2", {}, "Taxa recebida por segundo"),
+    el("p", { class: "sub" }, fixa
+      ? "Taxa na camada IP (Mbps). Teste com taxa fixa: a linha tracejada é a taxa pedida; numa rede saudável a taxa recebida fica colada nela, sem perda."
+      : "Capacidade na camada IP (Mbps). A taxa começa baixa e sobe até encontrar o limite do enlace."),
+    iv.length ? c1 : el("div", { class: "empty" }, t.status === "rodando" ? "Aguardando o primeiro segundo…" : "Sem dados por intervalo.")));
+
+  const s1 = getComputedStyle(document.body).getPropertyValue("--series-1").trim();
+  const s2 = getComputedStyle(document.body).getPropertyValue("--series-2").trim();
+  box.append(el("div", { class: "grid2" },
+    el("section", { class: "card" },
+      el("div", { class: "titlebar" }, el("h2", {}, "Variação de atraso (máx. por segundo)"),
+        el("div", { class: "legend" }, el("span", {}, el("i", { style: `background:${s1}` }), "RTT"), el("span", {}, el("i", { style: `background:${s2}` }), "Ida (OWD)"))),
+      el("p", { class: "sub" }, "Milissegundos acima do mínimo. Picos indicam fila/congestionamento."),
+      iv.length ? c2 : el("div", { class: "empty" }, "–")),
+    el("section", { class: "card" },
+      el("h2", {}, "Por segundo"),
+      el("p", { class: "sub" }, "Tabela com os mesmos dados dos gráficos."),
+      tabelaIntervalos(iv))));
+
+  box.append(el("section", { class: "card" },
+    el("h2", {}, "Saída do udpst"),
+    el("details", {}, el("summary", {}, "Mostrar saída completa"), el("pre", {}, (t.saida || []).join("\n"))),
+    el("p", { class: "meta" }, "* O atraso de ida só é exato com os relógios do cliente e do servidor sincronizados.")));
+
+  if (iv.length) {
+    const desenhar = () => {
+      desenharLinhas(c1, { xs, xMax: t.duracao, unidade: "Mbps", casas: 1, series: [{ nome: "Mbps", color: s1, values: mbps }],
+        referencia: fixa ? { valor: t.taxa.mbps_efetivo, rotulo: `taxa pedida: ${fmt(t.taxa.mbps_efetivo, t.taxa.mbps_efetivo < 1 ? 2 : 0)} Mbps` } : null });
+      desenharLinhas(c2, { xs, xMax: t.duracao, unidade: "ms", series: [
+        { nome: "RTT", color: s1, values: iv.map(i => i.rtt_max) },
+        { nome: "Ida (OWD)", color: s2, values: iv.map(i => i.owd_max) }] });
+    };
+    requestAnimationFrame(desenhar);
+    window.onresize = desenhar;
+  }
+}
+
+/* Bloco "Cenário de simulação" do detalhe: mostra os switches e permite editar
+   depois do teste (só metadados para o relatório). */
+function cardCenario(t) {
+  const corpo = el("div");
+  const card = el("section", { class: "card" });
+  const podeEditar = t.status !== "rodando";
+  function mostrar() {
+    corpo.textContent = "";
+    corpo.append(tabelaSwitches(t.switches));
+    botao.textContent = (t.switches && t.switches.length) ? "Editar" : "Adicionar switches";
+    botao.style.display = podeEditar ? "" : "none";
+  }
+  function editar() {
+    corpo.textContent = "";
+    botao.style.display = "none";
+    const area = el("div");
+    const ed = editorSwitches(area);
+    ed.definir(t.switches && t.switches.length ? t.switches : [{}]);
+    const erro = el("div", { class: "msg" });
+    const salvar = el("button", { type: "button", class: "small primary", onclick: async () => {
+      erro.textContent = "";
+      try {
+        const r = await api(`/api/testes/${encodeURIComponent(t.id)}/switches`, { method: "POST", body: JSON.stringify({ switches: ed.obter() }) });
+        t.switches = r.switches;
+        const h = historico.find(x => x.id === t.id); if (h) h.switches = r.switches;
+        renderHistorico(); mostrar();
+      } catch (e) { erro.textContent = e.message; }
+    } }, "Salvar");
+    const cancelar = el("button", { type: "button", class: "small", onclick: mostrar }, "Cancelar");
+    corpo.append(area, el("div", { class: "acoes", style: "margin-top:10px" }, salvar, cancelar), erro);
+  }
+  const botao = el("button", { type: "button", class: "small", onclick: editar });
+  card.append(
+    el("div", { class: "titlebar" }, el("h2", {}, "Cenário de simulação"), botao),
+    el("p", { class: "sub" }, "Switches e interferências informados manualmente — só registrados no teste e no relatório; não aplicados na rede."),
+    corpo);
+  mostrar();
+  return card;
+}
+
+function tabelaIntervalos(iv) {
+  const tb = el("tbody");
+  for (const i of iv) tb.append(el("tr", {},
+    el("td", {}, `${fmt(i.seg)} s`), el("td", { class: "num" }, fmt(i.mbps, 1)),
+    el("td", { class: "num" }, fmt(i.entregue, 2) + "%"), el("td", { class: "num" }, fmt(i.perda)),
+    el("td", { class: "num" }, fmt(i.rtt_max)), el("td", { class: "num" }, fmt(i.owd_max))));
+  return el("div", { style: "max-height:260px;overflow:auto" }, el("table", {},
+    el("thead", {}, el("tr", {}, el("th", {}, "Tempo"), el("th", { class: "num" }, "Mbps"), el("th", { class: "num" }, "Entregue"),
+      el("th", { class: "num" }, "Perda"), el("th", { class: "num" }, "RTTVar"), el("th", { class: "num" }, "OWDVar"))), tb));
+}
+
+/* ---------- histórico e servidor local ---------- */
+function renderHistorico() {
+  const tb = $("#hist");
+  tb.textContent = "";
+  const linhas = atual ? [atual, ...historico.filter(h => h.id !== atual.id)] : historico;
+  if (!linhas.length) { tb.append(el("tr", {}, el("td", { colspan: 11, class: "meta" }, "Nenhum teste ainda."))); return; }
+  for (const t of linhas) {
+    const r = t.resumo || {};
+    const del = t.status === "rodando" ? "" : el("button", { class: "small", title: "Apagar", onclick: async (ev) => {
+      ev.stopPropagation();
+      if (!confirm("Apagar este teste do histórico?")) return;
+      await api(`/api/testes/${t.id}`, { method: "DELETE" });
+      if (selecionado === t.id) selecionado = null;
+      await atualizarHistorico();
+    } }, "Apagar");
+    tb.append(el("tr", { class: t.id === selecionado ? "sel" : "", onclick: () => { selecionado = t.id; renderHistorico(); renderDetalhe(t); } },
+      el("td", {}, dataHora(t.inicio)), el("td", {}, t.servidor), el("td", {}, nomeSentido(t.sentido)),
+      el("td", {}, modoTaxa(t, true)),
+      el("td", { title: resumoSwitches(t.switches) }, t.switches && t.switches.length ? `${t.switches.length} switch${t.switches.length > 1 ? "es" : ""}` : "–"),
+      el("td", { class: "num" }, fmt(r.mbps_max, 1)), el("td", { class: "num" }, fmt(r.mbps_media, 1)),
+      el("td", { class: "num" }, r.entregue != null ? fmt(r.entregue, 2) + "%" : "–"), el("td", { class: "num" }, fmt(r.perda)),
+      el("td", {}, badge(t.status)), el("td", {}, del)));
+  }
+}
+
+function renderServidor() {
+  const box = $("#srv");
+  box.textContent = "";
+  if (estadoServ.length) {
+    const s = estadoServ[0];
+    box.append(el("span", { class: "dot on" }), el("span", {}, `Servidor local ligado · UDP ${s.porta}${s.sem_jumbo ? " · -j" : ""} · PID ${s.pid}`),
+      el("button", { class: "small", onclick: async () => {
+        if (!confirm("Desligar o servidor udpst local?")) return;
+        try { estadoServ = (await api("/api/servidor/desligar", { method: "POST", body: JSON.stringify({ pid: s.pid }) })).servidores; } catch (e) { alert(e.message); }
+        renderServidor();
+      } }, "Desligar"));
+  } else {
+    box.append(el("span", { class: "dot off" }), el("span", {}, "Servidor local desligado"),
+      el("button", { class: "small", onclick: async () => {
+        try { estadoServ = (await api("/api/servidor/ligar", { method: "POST" })).servidores; } catch (e) { alert(e.message); }
+        renderServidor();
+      } }, "Ligar (porta 24601, -j)"));
+  }
+}
+
+async function atualizarHistorico() {
+  historico = await api("/api/testes");
+  renderHistorico();
+  if (!atual) {
+    const t = historico.find(h => h.id === selecionado) || historico[0];
+    if (t) selecionado = t.id;
+    renderDetalhe(t);
+  }
+}
+
+let ultimoN = -1, pollTimer = null;
+const agendar = (ms) => { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms); };
+async function poll() {
+  try {
+    const e = await api("/api/estado");
+    estadoServ = e.servidores; renderServidor();
+    const antes = atual;
+    atual = e.atual;
+    const prog = $("#prog");
+    if (atual) {
+      $("#btnRun").disabled = true;
+      prog.style.display = "block";
+      const n = atual.intervalos.length;
+      prog.firstElementChild.style.width = Math.min(100, (n / atual.duracao) * 100) + "%";
+      if (selecionado === atual.id && n !== ultimoN) { ultimoN = n; renderDetalhe(atual); renderHistorico(); }
+    } else {
+      $("#btnRun").disabled = false;
+      prog.style.display = "none";
+      if (antes) { selecionado = antes.id; ultimoN = -1; await atualizarHistorico(); }
+    }
+  } catch (err) { $("#msg").textContent = "Sem conexão com o painel: " + err.message; }
+  agendar(atual ? 500 : 3000);
+}
+
+$("#form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("#msg").textContent = "";
+  try {
+    const switches = swForm.obter();   // lança erro se algum valor for inválido
+    const r = await api("/api/testes", { method: "POST", body: JSON.stringify({
+      switches,
+      servidor: $("#servidor").value, sentido: $("#sentido").value,
+      duracao: Number($("#duracao").value), sem_jumbo: $("#semjumbo").checked,
+      // opcionais: vazio = comportamento padrão (busca automática, sem -B)
+      taxa_fixa: $("#taxaFixa").value, taxa_inicial: $("#taxaInicial").value, banda_max: $("#bandaMax").value }) });
+    selecionado = r.id; ultimoN = -1;
+    $("#btnRun").disabled = true;
+    agendar(300);
+  } catch (e) { $("#msg").textContent = e.message; }
+});
+
+/* Opções de taxa: taxa fixa e taxa inicial são excludentes; o resumo aparece no título recolhido. */
+function atualizarOpts() {
+  const f = $("#taxaFixa").value.trim(), i = $("#taxaInicial").value.trim(), b = $("#bandaMax").value.trim();
+  $("#taxaInicial").disabled = f !== "";
+  $("#taxaFixa").disabled = i !== "";
+  const partes = [];
+  if (f !== "") partes.push(`taxa fixa ${f} Mbps`);
+  if (i !== "") partes.push(`busca desde ${i} Mbps`);
+  if (b !== "") partes.push(`-B ${b}`);
+  $("#optsResumo").textContent = partes.length ? `— ${partes.join(" · ")}` : "";
+}
+for (const id of ["#taxaFixa", "#taxaInicial", "#bandaMax"]) $(id).addEventListener("input", atualizarOpts);
+$("#limparOpts").addEventListener("click", () => {
+  for (const id of ["#taxaFixa", "#taxaInicial", "#bandaMax"]) $(id).value = "";
+  atualizarOpts();
+});
+
+/* Cenário de simulação no formulário (vale para os próximos testes até ser limpo). */
+const swForm = editorSwitches($("#swForm"), () => {
+  let txt = "";
+  try { const l = swForm.obter(); txt = l.length ? `— ${l.length} switch${l.length > 1 ? "es" : ""}` : ""; } catch { txt = "— (valor pendente)"; }
+  $("#cenarioResumo").textContent = txt;
+});
+
+atualizarHistorico().then(poll);
+</script>
+</body>
+</html>
